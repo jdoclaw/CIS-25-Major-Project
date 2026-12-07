@@ -5,25 +5,25 @@
 #include "Pipeline.h"
 #include "Score.h"
 #include "Storage.h"
-#include "Report.h"
+#include "ReportManager.h"
 
 // Responsibility: CLI - reads user input, calls corresponding class, hands results to Report
 
-class Menu {
+class Program {
 public:
-    Menu();
+    Program(const std::string& dataFile);
 
-    void run();   
+    void run();
 
 private:
     Roster roster;
     Pipeline pipeline;
-    Score score;
     Storage storage;
-    Report report;
 
     void showOptions() const;
     void handleAddArtist();
+    void handleAddRelease();
+    void handleListReleases();
     void handleLogMetrics();
     void handleShowArtist();
     void handleRanking();

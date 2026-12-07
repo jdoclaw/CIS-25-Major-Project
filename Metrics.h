@@ -1,12 +1,8 @@
 #ifndef METRICS_H
 #define METRICS_H
+#include "Metric.h"
 
 // Responsibility: dated snapshot of artist metrics
-
-enum class Metric {
-    SpotifyStreams,
-    InstagramFollowers
-};
 
 class Metrics {
 public:

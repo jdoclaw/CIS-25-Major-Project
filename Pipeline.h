@@ -3,15 +3,9 @@
 
 #include <map>
 #include <string>
+#include "Stage.h"
 
 // Responsibility: tracks artist's management stage
-
-enum class Stage {
-    Watching,
-    Contacted,
-    Meeting,
-    WorkingTogether
-};
 
 class Pipeline {
 public:

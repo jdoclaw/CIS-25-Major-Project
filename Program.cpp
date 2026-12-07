@@ -1,0 +1,117 @@
+#include "Program.h"
+#include <iostream>
+#include <string>
+#include "Artist.h"
+#include "Metric.h"
+#include "Release.h"
+#include "ReportManager.h"
+#include "Score.h"
+
+namespace {
+
+std::string readLine(const std::string& prompt) {
+    std::cout << prompt;
+    std::string line;
+    std::getline(std::cin, line);
+    return line;
+}
+
+bool readInt(const std::string& prompt, int& out) {
+    std::string line = readLine(prompt);
+    try {
+        std::size_t used = 0;
+        out = std::stoi(line, &used);
+        return used == line.size();
+    } catch (...) {
+        return false;
+    }
+}
+
+}  // namespace
+
+Program::Program(const std::string& dataFile) : storage(dataFile) {}
+
+void Program::run() {
+    bool running = true;
+    while (running) {
+        showOptions();
+        std::string choice = readLine("Choose an option: ");
+        if (!std::cin) {
+            break;
+        }
+
+        if (choice == "1") {
+            handleAddArtist();
+        } else if (choice == "2") {
+            handleAddRelease();
+        } else if (choice == "3") {
+            handleListReleases();
+        } else if (choice == "0") {
+            running = false;
+        } else {
+            std::cout << "Unknown option.\n";
+        }
+    }
+}
+
+void Program::showOptions() const {
+    std::cout << "\n== Artist Manager ==\n"
+              << "1. Add artist\n"
+              << "2. Add release to an artist\n"
+              << "3. List an artist's releases\n"
+              << "0. Quit\n";
+}
+
+void Program::handleAddArtist() {
+    std::string name = readLine("Artist name: ");
+    std::string region = readLine("Region: ");
+    std::string genre = readLine("Main genre: ");
+
+    if (name.empty()) {
+        std::cout << "Name can't be empty.\n";
+        return;
+    }
+    if (!roster.add(Artist(name, region, genre))) {
+        std::cout << name << " is already on the roster.\n";
+        return;
+    }
+    std::cout << "Added " << name << ".\n";
+}
+
+void Program::handleAddRelease() {
+    std::string name = readLine("Artist name: ");
+    Artist* artist = roster.find(name);
+    if (artist == nullptr) {
+        std::cout << "No artist named \"" << name << "\".\n";
+        return;
+    }
+
+    std::string title = readLine("Release title: ");
+    if (title.empty()) {
+        std::cout << "Title can't be empty.\n";
+        return;
+    }
+
+    int day = 0;
+    if (!readInt("Release date (days since Jan 1, 2026): ", day)) {
+        std::cout << "The date must be a whole number.\n";
+        return;
+    }
+
+    artist->addRelease(Release(title, day));
+    std::cout << "Added \"" << title << "\" to " << name << ".\n";
+}
+
+void Program::handleListReleases() {
+    std::string name = readLine("Artist name: ");
+    Artist* artist = roster.find(name);
+    if (artist == nullptr) {
+        std::cout << "No artist named \"" << name << "\".\n";
+        return;
+    }
+
+    // weights are placeholders until score feature exists.
+    Score score(artist, 1.0, 1.0, Metric::SpotifyStreams);
+    ReportManager report(artist, &score);
+    report.printReleases();
+}

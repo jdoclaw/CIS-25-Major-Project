@@ -8,12 +8,15 @@
 
 class Storage {
 public:
-    Storage();
+    Storage(const std::string& filename);
 
-    bool save(const Roster& roster, const std::string& filename) const;
-    bool load(Roster& roster, const std::string& filename) const;  
+    bool save(const Roster& roster) const;
+    bool load(Roster& roster) const;
 
 private:
+    std::string filename;
+
+    
 };
 
 #endif

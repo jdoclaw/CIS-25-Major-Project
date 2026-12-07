@@ -8,18 +8,22 @@
 
 class Score {
 public:
-    Score();
+    Score(const Artist* artist, double spotifyWeight, double instagramWeight, Metric metric);
 
-    bool growthRate(const Artist& a, Metric m, int windowDays, double& result) const;
+    double growthRate(Metric m, int windowDays) const;
 
-    double momentumScore(const Artist& a) const;
+    double result() const;
 
 private:
+    const Artist* artist;
     double spotifyWeight;
     double instagramWeight;
+    Metric metric;
+    double score;
     int minBaseValue;
 
-    int findBaselineIndex(const Artist& a, int windowDays) const;
+
+    int findBaselineIndex(int windowDays) const;
 };
 
 #endif

@@ -1,26 +1,45 @@
-# CIS-25-Major-Project
+# Scout
+
+Scout is a command-line C++ tool that tracks dated social and streaming numbers for underground rap artists, turns them into growth and momentum scores, and ranks a roster so I can decide who is worth managing.
+
+**Status:** early development. All headers are written, and two features work with tests: adding and listing releases, and importing metric snapshots from a CSV file.
+
 ## Class diagram
 
 ```mermaid
 classDiagram
+	class Metric {
+		<<enumeration>>
+		SpotifyStreams
+		InstagramFollowers
+	}
+
+	class Stage {
+		<<enumeration>>
+		Watching
+		Contacted
+		Meeting
+		WorkingTogether
+	}
+
 	class Artist {
 		-name : std::string
 		-region : std::string
 		-mainGenre : std::string
 		-metricsHistory : vector~Metrics~
 		-releases : vector~Release~
-		+Artist(name, region, mainGenre)
+		+Artist(name : std::string, region : std::string, mainGenre : std::string)
 		+getName() std::string
 		+addMetrics(m : Metrics) void
 		+addRelease(r : Release) void
 	}
 
-	%% snapshot of artist metrics
+	%% one dated snapshot of an artist's numbers
 	class Metrics {
-        %% arbitrary date to track growth over time
 		-daysSinceJanFirst : int
 		-monthlySpotifyStreams : int
 		-instagramFollowers : int
+		+Metrics(daysSinceJanFirst : int, monthlySpotifyStreams : int, instagramFollowers : int)
 		+getDay() int
 		+getValue(m : Metric) int
 	}
@@ -28,60 +47,154 @@ classDiagram
 	class Release {
 		-title : std::string
 		-daysSinceJanFirst : int
+		+Release(title : std::string, daysSinceJanFirst : int)
 		+getTitle() std::string
 		+getDay() int
 	}
 
 	class Score {
+		-artist : Artist ptr
 		-spotifyWeight : double
 		-instagramWeight : double
-		+growthRate(a : Artist, m : Metric, windowDays : int, result : double) bool
-		+momentumScore(a : Artist) double
+		-metric : Metric
+		-score : double
+		+Score(artist : Artist ptr, spotifyWeight : double, instagramWeight : double, metric : Metric)
+		+growthRate(m : Metric, windowDays : int) double
+		+result() double
 	}
 
 	class Pipeline {
 		-stages : map~string, Stage~
+		+Pipeline()
 		+moveArtist(name : std::string, stage : Stage) void
 		+getStage(name : std::string) Stage
 	}
 
 	class Roster {
 		-artists : vector~Artist~
+		+Roster()
 		+add(a : Artist) bool
-		+find(name : std::string) Artist*
+		+find(name : std::string) Artist ptr
 		+remove(name : std::string) bool
 	}
 
 	class Storage {
-		+save(r : Roster, filename : std::string) bool
-		+load(r : Roster, filename : std::string) bool
+		-filename : std::string
+		+Storage(filename : std::string)
+		+save(r : Roster) bool
+		+load(r : Roster) bool
 	}
 
-	class Report {
-		+printArtist(a : Artist, s : Score) void
-		+printRanking(r : Roster, s : Score) void
+	class ReportManager {
+		-artist : Artist ptr
+		-score : Score ptr
+		-metrics : vector~Metrics~ ptr
+		-releases : vector~Release~ ptr
+		+ReportManager(artist : Artist ptr, score : Score ptr)
+		+printArtist() void
+		+printMetricsHistory() void
+		+printReleases() void
+		+printScore() void
 	}
 
-	class Menu {
+	%% result of one CSV import
+	class ImportResult {
+		+fileOpened : bool
+		+imported : int
+		+skipped : int
+		+errors : vector~string~
+	}
+
+	%% reads dated snapshots from a CSV file into artists
+	class CsvImporter {
+		-filename : std::string
+		+CsvImporter(filename : std::string)
+		+importInto(r : Roster) ImportResult
+	}
+
+	class Program {
 		-roster : Roster
 		-pipeline : Pipeline
-		-score : Score
 		-storage : Storage
-		-report : Report
+		+Program(dataFile : std::string)
 		+run() void
 	}
 
-	Artist "1" *-- "*" Metrics : has
+	Artist "1" *-- "*" Metrics : has history of
 	Artist "1" *-- "*" Release : has
 	Roster "1" *-- "*" Artist : owns
-	Menu "1" *-- "1" Roster : owns
-	Menu "1" *-- "1" Pipeline : owns
-	Menu "1" *-- "1" Score : owns
-	Menu "1" *-- "1" Storage : owns
-	Menu "1" *-- "1" Report : owns
-	Pipeline ..> Artist : tracks stage of
-	Score ..> Artist : reads from
-	Storage ..> Roster : saves/loads
-	Report ..> Roster : reads
-	Report ..> Score : uses
+	Program "1" *-- "1" Roster : owns
+	Program "1" *-- "1" Pipeline : owns
+	Program "1" *-- "1" Storage : owns
+	Program ..> Score : creates
+	Program ..> ReportManager : creates
+	Program ..> CsvImporter : creates
+	CsvImporter ..> Roster : adds snapshots to
+	CsvImporter ..> Metrics : creates
+	CsvImporter ..> ImportResult : returns
+	Score "*" --> "1" Artist : scores
+	ReportManager "*" --> "1" Artist : reports on
+	ReportManager "*" --> "1" Score : reports on
+	Pipeline ..> Artist : tracks stage of (by name)
+	Storage ..> Roster : saves / loads
+	Metrics ..> Metric : uses
+	Score ..> Metric : uses
+	Pipeline ..> Stage : uses
 ```
+
+Notes on the design:
+- `Score` only calculates. `ReportManager` only prints. `Program` only handles input and calls the others.
+- The pipeline stage lives in `Pipeline` (keyed by artist name) so `Artist` stays about identity and data.
+- Metric snapshots are raw, dated facts. Growth is calculated on demand by `Score`, never stored.
+- `Score` is built from a pointer to an `Artist` and calculates its result in the constructor. `result()` returns it.
+- Each enum class has its own header (`Metric.h`, `Stage.h`).
+- No separate terminal view class for now: `ReportManager` handles output and `Program` handles input.
+
+## How to run
+
+Requires `g++` and `make`.
+
+```
+make          # builds the program as ./scout
+./scout       # runs it
+make test     # builds and runs the tests
+```
+
+## What works
+
+- Add an artist (name, region, main genre) to the roster
+- Add a release (title and date) to an artist
+- List an artist's releases
+- Import metric snapshots from a CSV file (`CsvImporter`): bad rows are skipped and reported, and re-importing a file can't duplicate data
+- Show an artist's metrics history
+- Tests for the above (`test_releases.cpp`, `test_csv_import.cpp`)
+
+Nothing is saved between runs yet, so artists have to be added each run before importing. The other features are headers only.
+
+## CSV format
+
+```
+artist,day,spotify_streams,instagram_followers
+Demo Artist A,273,12000,3100
+```
+
+- `day` is days since Jan 1, 2026 (Oct 1 is 273, Nov 1 is 304, Dec 1 is 334)
+- The header row is optional, and the artist must already be on the roster
+- Numbers must be whole and non-negative, and fields can't be quoted, so names can't contain commas
+- `sample_metrics.csv` is invented demo data for artists named "Demo Artist A" and "Demo Artist B"
+
+## Planned core features
+
+1. Add and view artists
+2. Log dated metric snapshots
+3. Growth rate calculation
+4. Score and ranking
+5. Save and load
+
+## Unfinished / stretch
+
+Pipeline board view, artist comparison, spike detection for bought followers, release impact tracking.
+
+## How I used AI
+
+(Log what I asked, what I changed, and what I wrote myself.)

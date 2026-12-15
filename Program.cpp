@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include "Artist.h"
+#include "CsvImporter.h"
 #include "Metric.h"
 #include "Release.h"
 #include "ReportManager.h"
@@ -46,6 +47,10 @@ void Program::run() {
             handleAddRelease();
         } else if (choice == "3") {
             handleListReleases();
+        } else if (choice == "4") {
+            handleImportCsv();
+        } else if (choice == "5") {
+            handleShowMetrics();
         } else if (choice == "0") {
             running = false;
         } else {
@@ -59,6 +64,8 @@ void Program::showOptions() const {
               << "1. Add artist\n"
               << "2. Add release to an artist\n"
               << "3. List an artist's releases\n"
+              << "4. Import metric snapshots from a CSV file\n"
+              << "5. Show an artist's metrics history\n"
               << "0. Quit\n";
 }
 
@@ -114,4 +121,45 @@ void Program::handleListReleases() {
     Score score(artist, 1.0, 1.0, Metric::SpotifyStreams);
     ReportManager report(artist, &score);
     report.printReleases();
+}
+
+void Program::handleImportCsv() {
+    std::string filename = readLine("CSV file to import: ");
+    if (filename.empty()) {
+        std::cout << "File name can't be empty.\n";
+        return;
+    }
+
+    CsvImporter importer(filename);
+    ImportResult result = importer.importInto(roster);
+
+    if (!result.fileOpened) {
+        std::cout << "Couldn't open \"" << filename << "\".\n";
+        return;
+    }
+
+    std::cout << "Imported " << result.imported << " snapshot(s), skipped "
+              << result.skipped << ".\n";
+
+    const std::size_t maxShown = 10;
+    for (std::size_t i = 0; i < result.errors.size() && i < maxShown; i++) {
+        std::cout << "  " << result.errors[i] << "\n";
+    }
+    if (result.errors.size() > maxShown) {
+        std::cout << "  ...and " << (result.errors.size() - maxShown) << " more.\n";
+    }
+}
+
+void Program::handleShowMetrics() {
+    std::string name = readLine("Artist name: ");
+    Artist* artist = roster.find(name);
+    if (artist == nullptr) {
+        std::cout << "No artist named \"" << name << "\".\n";
+        return;
+    }
+
+    // placeholder Score, same as handleListReleases
+    Score score(artist, 1.0, 1.0, Metric::SpotifyStreams);
+    ReportManager report(artist, &score);
+    report.printMetricsHistory();
 }

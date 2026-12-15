@@ -24,6 +24,8 @@ private:
     void handleAddArtist();
     void handleAddRelease();
     void handleListReleases();
+    void handleImportCsv();
+    void handleShowMetrics();
     void handleLogMetrics();
     void handleShowArtist();
     void handleRanking();

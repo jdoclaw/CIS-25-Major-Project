@@ -1,0 +1,7 @@
+# build outputs
+scout
+feature1
+test_releases
+test_csv_import
+test_import_tmp.csv
+*.o

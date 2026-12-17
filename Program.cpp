@@ -28,6 +28,11 @@ bool readInt(const std::string& prompt, int& out) {
     }
 }
 
+// '|' is the separator in the save file, so it can't be part of a name or title.
+bool hasPipe(const std::string& text) {
+    return text.find('|') != std::string::npos;
+}
+
 }  // namespace
 
 Program::Program(const std::string& dataFile) : storage(dataFile) {}
@@ -51,6 +56,10 @@ void Program::run() {
             handleImportCsv();
         } else if (choice == "5") {
             handleShowMetrics();
+        } else if (choice == "6") {
+            handleSave();
+        } else if (choice == "7") {
+            handleLoad();
         } else if (choice == "0") {
             running = false;
         } else {
@@ -66,6 +75,8 @@ void Program::showOptions() const {
               << "3. List an artist's releases\n"
               << "4. Import metric snapshots from a CSV file\n"
               << "5. Show an artist's metrics history\n"
+              << "6. Save roster to file\n"
+              << "7. Load roster from file\n"
               << "0. Quit\n";
 }
 
@@ -76,6 +87,10 @@ void Program::handleAddArtist() {
 
     if (name.empty()) {
         std::cout << "Name can't be empty.\n";
+        return;
+    }
+    if (hasPipe(name) || hasPipe(region) || hasPipe(genre)) {
+        std::cout << "Name, region, and genre can't contain '|'.\n";
         return;
     }
     if (!roster.add(Artist(name, region, genre))) {
@@ -96,6 +111,10 @@ void Program::handleAddRelease() {
     std::string title = readLine("Release title: ");
     if (title.empty()) {
         std::cout << "Title can't be empty.\n";
+        return;
+    }
+    if (hasPipe(title)) {
+        std::cout << "Title can't contain '|'.\n";
         return;
     }
 
@@ -162,4 +181,22 @@ void Program::handleShowMetrics() {
     Score score(artist, 1.0, 1.0, Metric::SpotifyStreams);
     ReportManager report(artist, &score);
     report.printMetricsHistory();
+}
+
+void Program::handleSave() {
+    if (!storage.save(roster)) {
+        std::cout << "Couldn't save. Check that the data file can be written.\n";
+        return;
+    }
+    std::cout << "Saved " << roster.size() << " artist(s).\n";
+}
+
+void Program::handleLoad() {
+    if (!storage.load(roster)) {
+        std::cout << "Couldn't load. The data file is missing or isn't valid, "
+                  << "so nothing was changed.\n";
+        return;
+    }
+    std::cout << "Loaded " << roster.size() << " artist(s). "
+              << "Anything not saved before was replaced.\n";
 }

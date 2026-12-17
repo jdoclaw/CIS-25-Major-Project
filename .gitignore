@@ -5,3 +5,6 @@ test_releases
 test_csv_import
 test_import_tmp.csv
 *.o
+test_storage
+test_storage_tmp.txt
+scout_data.txt

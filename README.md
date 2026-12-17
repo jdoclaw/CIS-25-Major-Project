@@ -2,7 +2,7 @@
 
 Scout is a command-line C++ tool that tracks dated social and streaming numbers for underground rap artists, turns them into growth and momentum scores, and ranks a roster so I can decide who is worth managing.
 
-**Status:** early development. All headers are written, and two features work with tests: adding and listing releases, and importing metric snapshots from a CSV file.
+**Status:** early development. All headers are written, and three features work with tests: adding and listing releases, importing metric snapshots from a CSV file, and saving and loading the roster.
 
 ## Class diagram
 
@@ -167,9 +167,22 @@ make test     # builds and runs the tests
 - List an artist's releases
 - Import metric snapshots from a CSV file (`CsvImporter`): bad rows are skipped and reported, and re-importing a file can't duplicate data
 - Show an artist's metrics history
-- Tests for the above (`test_releases.cpp`, `test_csv_import.cpp`)
+- Save the roster to a file (option 6) and load it back (option 7), including every artist's metric snapshots and releases. Loading replaces what is in memory, and a missing or malformed file leaves your data unchanged
+- Tests for the above (`test_releases.cpp`, `test_csv_import.cpp`, `test_storage.cpp`)
 
-Nothing is saved between runs yet, so artists have to be added each run before importing. The other features are headers only.
+Nothing is saved automatically: choose Save (6) before quitting, and Load (7) next time. The data file is `scout_data.txt`. The scoring, ranking, and pipeline features are headers only.
+
+## Save file format
+
+```
+ARTIST|Demo Artist A|Bay Area|rap
+METRICS|273|12000|3100
+RELEASE|Blue Room|120
+```
+
+- One record per line, fields separated by `|`
+- `METRICS` and `RELEASE` lines belong to the `ARTIST` line above them
+- Names, regions, genres, and release titles can't contain `|`. The menu rejects it, and `Storage::save` refuses to write such a roster
 
 ## CSV format
 
@@ -179,7 +192,7 @@ Demo Artist A,273,12000,3100
 ```
 
 - `day` is days since Jan 1, 2026 (Oct 1 is 273, Nov 1 is 304, Dec 1 is 334)
-- The header row is optional, and the artist must already be on the roster
+- The header row is optional, and the artist must already be on the roster (add them, or load a saved roster, first)
 - Numbers must be whole and non-negative, and fields can't be quoted, so names can't contain commas
 - `sample_metrics.csv` is invented demo data for artists named "Demo Artist A" and "Demo Artist B"
 
@@ -194,6 +207,8 @@ Demo Artist A,273,12000,3100
 ## Unfinished / stretch
 
 Pipeline board view, artist comparison, spike detection for bought followers, release impact tracking.
+
+Save and load ideas not done yet: load automatically at startup and save on quit, a version line at the top of the save file, writing to a temp file and renaming it so a crash can't destroy the data, escaping `|` so names can contain it, and saving pipeline stages once `Pipeline` is implemented.
 
 ## How I used AI
 

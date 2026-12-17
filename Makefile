@@ -14,11 +14,15 @@ test_releases: test_releases.cpp $(SOURCES) $(HEADERS)
 test_csv_import: test_csv_import.cpp $(SOURCES) $(HEADERS)
 	$(CXX) $(CXXFLAGS) -o test_csv_import test_csv_import.cpp $(SOURCES)
 
-test: test_releases test_csv_import
+test_storage: test_storage.cpp $(SOURCES) $(HEADERS)
+	$(CXX) $(CXXFLAGS) -o test_storage test_storage.cpp $(SOURCES)
+
+test: test_releases test_csv_import test_storage
 	./test_releases
 	./test_csv_import
+	./test_storage
 
 clean:
-	rm -f scout test_releases test_csv_import test_import_tmp.csv
+	rm -f scout test_releases test_csv_import test_storage test_import_tmp.csv test_storage_tmp.txt
 
 .PHONY: test clean
